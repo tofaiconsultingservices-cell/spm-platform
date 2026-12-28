@@ -68,7 +68,6 @@ spm-platform.vercel.app
 - **PWA** — instalable en móvil con shortcuts nativos
 - **Bilingue** — Espanol / English (285+ strings traducidos)
 - **Dark mode** — predeterminado, con toggle usuario
-- **Poliza de mantenimiento** — suscripcion mensual $99/mes para repartidores (Stripe)
 
 ---
 
