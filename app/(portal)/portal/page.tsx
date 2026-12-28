@@ -13,7 +13,7 @@ import { STATUS_LABELS, STATUS_COLORS } from "@/types";
 import {
   Bike, FileText, CreditCard, User, LogOut, Plus,
   Search, Clock, CheckCircle2, AlertCircle, Loader2, Home,
-  ExternalLink, BadgeCheck,
+  ChevronRight, BadgeCheck,
 } from "lucide-react";
 import NotificationPermission from "@/components/portal/NotificationPermission";
 
@@ -142,11 +142,9 @@ export default function PortalPage() {
           ))}
         </div>
 
-        {/* Poliza de Mantenimiento para Repartidores */}
-        <a
-          href="https://buy.stripe.com/test_14A6oAbSo6bm8XZ5imfQI00"
-          target="_blank"
-          rel="noopener noreferrer"
+        {/* Membresías de mantenimiento */}
+        <Link
+          href="/portal/membresias"
           className={`block rounded-2xl border overflow-hidden mb-8 hover:scale-[1.01] transition-all ${
             isDark ? "bg-gradient-to-r from-emerald-950 to-slate-900 border-emerald-800/30" : "bg-gradient-to-r from-emerald-50 to-white border-emerald-200 shadow-sm"
           }`}
@@ -160,7 +158,7 @@ export default function PortalPage() {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-0.5">
                 <h3 className={`font-display font-bold text-base ${isDark ? "text-white" : "text-slate-900"}`}>
-                  Poliza de Mantenimiento para Repartidores
+                  Membresías de mantenimiento
                 </h3>
                 <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${
                   isDark ? "bg-emerald-500/20 text-emerald-400" : "bg-emerald-100 text-emerald-700"
@@ -169,18 +167,12 @@ export default function PortalPage() {
                 </span>
               </div>
               <p className={`text-sm ${isDark ? "text-slate-400" : "text-slate-500"}`}>
-                Mantenimiento preventivo mensual para tu moto de trabajo. Diagnostico, ajustes y prioridad en servicio.
+                Arma el plan de tu vehículo. Lo revisamos y después pagas en línea.
               </p>
             </div>
-            <div className="flex-shrink-0 text-right">
-              <p className={`font-display font-bold text-2xl ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>
-                $99
-              </p>
-              <p className={`text-xs ${isDark ? "text-slate-500" : "text-slate-400"}`}>MXN/mes</p>
-            </div>
-            <ExternalLink size={16} className={`flex-shrink-0 ${isDark ? "text-slate-500" : "text-slate-400"}`} />
+            <ChevronRight size={16} className={`flex-shrink-0 ${isDark ? "text-slate-500" : "text-slate-400"}`} />
           </div>
-        </a>
+        </Link>
 
         {/* Track a ticket */}
         <div className={`rounded-2xl border p-5 mb-6 ${isDark ? "bg-slate-900 border-white/5" : "bg-white border-gray-100 shadow-sm"}`}>

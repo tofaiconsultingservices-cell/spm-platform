@@ -15,6 +15,8 @@ import {
 import { generatePaymentReceiptPDF } from "@/lib/invoice-pdf";
 import toast, { Toaster } from "react-hot-toast";
 
+const MEMBERSHIPS_URL = "https://sanpedromotocare.com/membresias";
+
 function formatDate(ts: unknown): string {
   if (!ts) return "";
   const d = (ts as { toDate?: () => Date }).toDate?.() ?? new Date(ts as string);
@@ -508,22 +510,22 @@ export default function PagosPage() {
           ))}
         </div>
 
-        {/* Poliza de Mantenimiento — link compartible */}
+        {/* Membresías — link compartible */}
         <div className={`flex items-center gap-4 p-4 rounded-2xl border ${
           isDark ? "bg-emerald-950/20 border-emerald-800/30" : "bg-emerald-50 border-emerald-200"
         }`}>
           <span className="text-2xl flex-shrink-0">🛵</span>
           <div className="flex-1 min-w-0">
             <p className={`font-bold text-sm ${isDark ? "text-white" : "text-slate-900"}`}>
-              Poliza de Mantenimiento para Repartidores — $99 MXN/mes
+              Membresías de mantenimiento — página para clientes
             </p>
             <p className={`text-xs mt-0.5 font-mono truncate ${isDark ? "text-slate-500" : "text-slate-400"}`}>
-              https://buy.stripe.com/test_14A6oAbSo6bm8XZ5imfQI00
+              {MEMBERSHIPS_URL}
             </p>
           </div>
           <button
             onClick={() => {
-              navigator.clipboard.writeText("https://buy.stripe.com/test_14A6oAbSo6bm8XZ5imfQI00");
+              navigator.clipboard.writeText(MEMBERSHIPS_URL);
               toast.success("Link copiado al portapapeles");
             }}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex-shrink-0 ${
@@ -534,7 +536,7 @@ export default function PagosPage() {
             Copiar link
           </button>
           <a
-            href="https://buy.stripe.com/test_14A6oAbSo6bm8XZ5imfQI00"
+            href={MEMBERSHIPS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex-shrink-0 ${

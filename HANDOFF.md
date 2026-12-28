@@ -198,7 +198,6 @@ FIREBASE_PRIVATE_KEY=                    # Con saltos de línea escapados \n
 STRIPE_SECRET_KEY=rk_live_...            # Restricted key — cuenta acct_1TN2KvFenduTmzTx
 STRIPE_WEBHOOK_SECRET=whsec_...          # Webhook ID: we_1TTMZUFenduTmzTxvugWCQvN
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_51TN2KvFenduTmzTx...
-NEXT_PUBLIC_STRIPE_MAINTENANCE_LINK=https://buy.stripe.com/00w9ATegQ3x1h0U439cIE02
 
 # ── App ──────────────────────────────────────────────────────────────────────
 NEXT_PUBLIC_APP_URL=https://spm-platform.vercel.app
