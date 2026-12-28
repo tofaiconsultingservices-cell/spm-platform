@@ -7,6 +7,7 @@
  *   checkout.session.async_payment_succeeded — OXXO pagado en tienda
  *   checkout.session.async_payment_failed    — Voucher OXXO expirado sin pago
  *   payment_intent.payment_failed            — Fallo general de tarjeta
+ *   payment_intent.succeeded                 — Cobro en persona con Tap to Pay (lib/payments/tap-to-pay.ts)
  *
  * Webhook ID: we_1TTMZUFenduTmzTxvugWCQvN
  * El secreto de firma vive solo en la variable STRIPE_WEBHOOK_SECRET.
@@ -18,6 +19,7 @@ import { getAdminDb }                  from "@/lib/firebase-admin";
 import { FieldValue }                  from "firebase-admin/firestore";
 import { sendWhatsApp }                from "@/lib/notifications/whatsapp";
 import { handleMembershipEvent }       from "@/lib/payments/memberships";
+import { handleTapToPayEvent }         from "@/lib/payments/tap-to-pay";
 
 export async function POST(req: NextRequest) {
   const rawBody   = await req.text();
@@ -38,6 +40,11 @@ export async function POST(req: NextRequest) {
   try {
     // ── Membresías (suscripciones con tarjeta y fichas OXXO) ───────────────
     if (await handleMembershipEvent(event)) {
+      return NextResponse.json({ received: true });
+    }
+
+    // ── Tap to Pay (cobros en persona) ─────────────────────────────────────
+    if (await handleTapToPayEvent(event)) {
       return NextResponse.json({ received: true });
     }
 

@@ -236,6 +236,7 @@ export interface TicketPayment {
   note?: string;
   stripeSessionId?: string;
   stripeUrl?: string;
+  stripePaymentIntentId?: string;
   registeredBy: string;
   registeredByName?: string;
   createdAt?: Timestamp;
