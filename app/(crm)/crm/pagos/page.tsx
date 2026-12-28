@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import CrmShell from "@/components/crm/CrmShell";
+import TapToPayInbox from "@/components/crm/TapToPayInbox";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { subscribeTickets, recordPayment } from "@/lib/firestore/tickets";
@@ -507,6 +508,8 @@ export default function PagosPage() {
             </div>
           ))}
         </div>
+
+        <TapToPayInbox isDark={isDark} />
 
         {/* Toolbar */}
         <div className="flex flex-col sm:flex-row gap-3">
