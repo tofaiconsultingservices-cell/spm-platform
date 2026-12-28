@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import type { TerminalPayment } from "@/lib/payments/tap-to-pay";
 
-/** Cobros con Tap to Pay que no se pudieron ligar solos a un ticket. No ocupa espacio si no hay ninguno. */
+/** Cobros de Tap to Pay o del link de pago que no se pudieron ligar solos a un ticket. No ocupa espacio si no hay ninguno. */
 export default function TapToPayInbox({ isDark }: { isDark: boolean }) {
   const { firebaseUser } = useAuth();
   const [payments, setPayments] = useState<TerminalPayment[]>([]);
@@ -52,14 +52,14 @@ export default function TapToPayInbox({ isDark }: { isDark: boolean }) {
 
   const muted = isDark ? "text-slate-400" : "text-slate-500";
   if (failed && payments.length === 0) {
-    return <p className={`text-sm ${muted}`}>No se pudieron cargar los cobros de Tap to Pay. Se intentará de nuevo en un minuto.</p>;
+    return <p className={`text-sm ${muted}`}>No se pudieron cargar los cobros sin asignar. Se intentará de nuevo en un minuto.</p>;
   }
   if (payments.length === 0) return null;
 
   return (
     <section className={`rounded-2xl border p-5 ${isDark ? "bg-amber-950/20 border-amber-800/40" : "bg-amber-50 border-amber-200"}`}>
       <h3 className={`flex items-center gap-2 font-display font-bold text-base ${isDark ? "text-white" : "text-slate-900"}`}>
-        <Smartphone size={16} /> Cobros de Tap to Pay sin asignar ({payments.length})
+        <Smartphone size={16} /> Cobros sin asignar ({payments.length})
       </h3>
       <p className={`text-sm mt-1 ${muted}`}>
         Escribe el folio del ticket. Si fue una prueba o una venta sin ticket, elige &quot;Sin ticket&quot;.
@@ -75,7 +75,7 @@ export default function TapToPayInbox({ isDark }: { isDark: boolean }) {
                 </span>
               </p>
               <p className={`text-xs ${muted}`}>
-                {p.reason}{p.note && ` · Nota: "${p.note}"`}
+                {p.source} · {p.reason}{p.note && ` · Escribieron: "${p.note}"`}
               </p>
             </div>
             <form className="flex gap-2" onSubmit={e => { e.preventDefault(); resolve(p, "assign"); }}>
