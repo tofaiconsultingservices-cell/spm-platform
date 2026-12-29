@@ -1,5 +1,5 @@
 /**
- * /api/payments/terminal — cobros con Tap to Pay sin asignar
+ * /api/payments/terminal — cobros de Tap to Pay y del link de pago general sin asignar
  *
  * GET  → { payments } cobros pendientes de asignar a un ticket
  * POST { paymentId, action: "assign", ticketId } | { paymentId, action: "dismiss" }

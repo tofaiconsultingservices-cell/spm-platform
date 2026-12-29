@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import type Stripe from "stripe";
 import { getAdminDb } from "@/lib/firebase-admin";
 import {
-  parseTicketFolio, handleTapToPayEvent, assignPayment, dismissPayment, listUnassignedPayments,
+  parseTicketFolio, handleTapToPayEvent, handlePaymentLinkEvent, assignPayment, dismissPayment, listUnassignedPayments,
 } from "@/lib/payments/tap-to-pay";
 
 type Doc = Record<string, unknown>;
@@ -133,6 +133,52 @@ describe("handleTapToPayEvent", () => {
     await handleTapToPayEvent(charge(note, amount));
     expect(saved()).toMatchObject({ status: "sin-asignar", amount, reason: expect.stringContaining(reason) });
     expect(ticket().totalPaid).toBe(0);
+  });
+});
+
+describe("handlePaymentLinkEvent", () => {
+  const link = (folio: string, extra: Doc = {}, type = "checkout.session.completed") => ({
+    id: "evt_2", type, created: 1_798_493_844,
+    data: { object: {
+      id: "cs_1", mode: "payment", payment_link: "plink_1", payment_intent: "pi_1", payment_status: "paid",
+      amount_total: 40000, metadata: {}, custom_fields: [{ key: "folio", type: "text", text: { value: folio } }], ...extra,
+    } },
+  }) as unknown as Stripe.Event;
+
+  it("registra el pago en el ticket del folio, una sola vez", async () => {
+    expect(await handlePaymentLinkEvent(link("spm 15"))).toBe(true);
+    await handlePaymentLinkEvent(link("spm 15", {}, "checkout.session.async_payment_succeeded"));
+    expect(ticket()).toMatchObject({ status: "completado", totalPaid: 400 });
+    expect(ticket().payments).toEqual([expect.objectContaining({ note: "Link de pago", stripePaymentIntentId: "pi_1" })]);
+  });
+
+  it("deja sin asignar si el cliente escribe su nombre, y el staff lo asigna", async () => {
+    await handlePaymentLinkEvent(link("Juan Pérez"));
+    expect(await listUnassignedPayments()).toEqual([expect.objectContaining({ source: "Link de pago", note: "Juan Pérez" })]);
+    await assignPayment("pi_1", "SPM-0015", "u1");
+    expect(ticket().payments).toEqual([expect.objectContaining({ note: "Link de pago", registeredBy: "u1" })]);
+  });
+
+  it("espera a que se confirme un pago pendiente", async () => {
+    expect(await handlePaymentLinkEvent(link("SPM-0015", { payment_status: "unpaid" }))).toBe(true);
+    expect(ticket().totalPaid).toBe(0);
+    await handlePaymentLinkEvent(link("SPM-0015", {}, "checkout.session.async_payment_succeeded"));
+    expect(ticket().totalPaid).toBe(400);
+  });
+
+  it.each([
+    ["pagos que no vienen de un link", { payment_link: null }],
+    ["links del CRM", { metadata: { ticketId: "SPM-0015" } }],
+    ["pedidos de la tienda", { metadata: { orderId: "ORD-1" } }],
+    ["suscripciones", { mode: "subscription" }],
+    ["links sin campo de folio", { custom_fields: [] }],
+  ])("ignora %s", async (_n, extra) => {
+    expect(await handlePaymentLinkEvent(link("SPM-0015", extra))).toBe(false);
+    expect(ticket().totalPaid).toBe(0);
+  });
+
+  it("ignora otros eventos", async () => {
+    expect(await handlePaymentLinkEvent({ type: "invoice.paid" } as Stripe.Event)).toBe(false);
   });
 });
 

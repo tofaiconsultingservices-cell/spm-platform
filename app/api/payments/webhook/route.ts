@@ -19,7 +19,7 @@ import { getAdminDb }                  from "@/lib/firebase-admin";
 import { FieldValue }                  from "firebase-admin/firestore";
 import { sendWhatsApp }                from "@/lib/notifications/whatsapp";
 import { handleMembershipEvent }       from "@/lib/payments/memberships";
-import { handleTapToPayEvent }         from "@/lib/payments/tap-to-pay";
+import { handlePaymentLinkEvent, handleTapToPayEvent } from "@/lib/payments/tap-to-pay";
 
 export async function POST(req: NextRequest) {
   const rawBody   = await req.text();
@@ -43,8 +43,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ received: true });
     }
 
-    // ── Tap to Pay (cobros en persona) ─────────────────────────────────────
-    if (await handleTapToPayEvent(event)) {
+    // ── Cobros con folio escrito a mano (Tap to Pay y link de pago general) ─
+    if (await handleTapToPayEvent(event) || await handlePaymentLinkEvent(event)) {
       return NextResponse.json({ received: true });
     }
 

@@ -1,8 +1,11 @@
 /**
- * Cobros en persona con Tap to Pay (app Stripe Terminal en el celular del taller).
+ * Cobros que traen el folio del ticket (SPM-0015) escrito a mano:
  *
- * El operador escribe el folio del ticket (SPM-0015) en la nota del cobro. Stripe la guarda en
- * metadata.x_terminal_standalone_note y el webhook registra el pago en ese ticket.
+ * - Tap to Pay: el operador lo pone en la nota de la app Stripe Terminal
+ *   (metadata.x_terminal_standalone_note).
+ * - Link de pago / QR general: el cliente lo escribe en el campo personalizado del link.
+ *
+ * El webhook registra el pago en ese ticket.
  * Si el folio falta, no existe o no cuadra con el saldo, el cobro queda "sin-asignar"
  * y el staff lo resuelve en CRM → Pagos.
  *
@@ -18,8 +21,12 @@ const NOTE_KEY = "x_terminal_standalone_note";
 
 export type TerminalPaymentStatus = "asignado" | "sin-asignar" | "sin-ticket";
 
+/** Origen del cobro. Los documentos sin este dato son de Tap to Pay. */
+export type ChargeSource = "Tap to Pay" | "Link de pago";
+
 export interface TerminalPayment {
   id: string;
+  source: ChargeSource;
   amount: number;
   note: string;
   status: TerminalPaymentStatus;
@@ -57,7 +64,7 @@ function mismatch(ticket: Record<string, unknown>, amount: number): string | nul
   return null;
 }
 
-interface Charge { id: string; amount: number; note: string; paidAt: number }
+interface Charge { id: string; source: ChargeSource; amount: number; note: string; paidAt: number }
 
 /**
  * Registra el cobro. Desde el webhook (`staff` ausente) lo que no cuadra queda sin asignar;
@@ -82,8 +89,10 @@ async function applyCharge(
       return prev.status; // Evento repetido
     }
 
-    const data: Charge = staff ? { ...prev!, id: charge.id } : (charge as Charge);
-    let reason: string | null = folio ? null : "La nota no tiene un folio de ticket";
+    const data: Charge = staff
+      ? { ...prev!, id: charge.id, source: prev!.source ?? "Tap to Pay" }
+      : (charge as Charge);
+    let reason: string | null = folio ? null : "No trae un folio de ticket";
     let ticketRef: FirebaseFirestore.DocumentReference | null = null;
     let ticket: Record<string, unknown> = {};
 
@@ -100,7 +109,7 @@ async function applyCharge(
     if (reason || !ticketRef) {
       if (staff) throw new TapToPayError(`${reason}.`);
       tx.set(ref, {
-        amount: data.amount, note: data.note, paidAt: data.paidAt,
+        source: data.source, amount: data.amount, note: data.note, paidAt: data.paidAt,
         status: "sin-asignar", reason, ticketId: null,
         createdAt: FieldValue.serverTimestamp(),
       });
@@ -124,7 +133,7 @@ async function applyCharge(
         type: isFullyPaid ? "final" : "parcial",
         method: "stripe",
         amount: data.amount,
-        note: "Tap to Pay",
+        note: data.source,
         stripePaymentIntentId: data.id,
         registeredBy: by,
         createdAt: new Date(data.paidAt),
@@ -134,7 +143,7 @@ async function applyCharge(
       statusHistory: FieldValue.arrayUnion({
         status: isFullyPaid ? "pagado" : ticket.status,
         timestamp: new Date(),
-        note: `Pago ${isFullyPaid ? "final" : "parcial"} con Tap to Pay — ${money(data.amount)} — ${data.id}`,
+        note: `Pago ${isFullyPaid ? "final" : "parcial"} con ${data.source} — ${money(data.amount)} — ${data.id}`,
         userId: by,
       }),
       ...(isFullyPaid
@@ -148,7 +157,7 @@ async function applyCharge(
       });
     }
     tx.set(ref, {
-      amount: data.amount, note: data.note, paidAt: data.paidAt,
+      source: data.source, amount: data.amount, note: data.note, paidAt: data.paidAt,
       status: "asignado", reason: null, ticketId: folio,
       resolvedBy: by, updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
@@ -165,10 +174,34 @@ export async function handleTapToPayEvent(event: Stripe.Event): Promise<boolean>
 
   const note = pi.metadata?.[NOTE_KEY]?.trim() ?? "";
   const status = await applyCharge(
-    { id: pi.id, amount: pi.amount_received / 100, note, paidAt: event.created * 1000 },
+    { id: pi.id, source: "Tap to Pay", amount: pi.amount_received / 100, note, paidAt: event.created * 1000 },
     parseTicketFolio(note),
   );
   console.info(`[TapToPay] ${pi.id} — ${status}`);
+  return true;
+}
+
+/**
+ * Atiende pagos de un link de pago con campo personalizado (el del QR general).
+ * Los links que genera el CRM no entran aquí: ya llevan el ticket en metadata.
+ */
+export async function handlePaymentLinkEvent(event: Stripe.Event): Promise<boolean> {
+  if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded") return false;
+  const s = event.data.object;
+  if (!s.payment_link || s.mode !== "payment" || s.metadata?.ticketId || s.metadata?.orderId) return false;
+  const fields = s.custom_fields ?? [];
+  if (fields.length === 0) return false;
+  if (s.payment_status !== "paid") return true; // Pago pendiente: se registra cuando se confirme
+
+  const paymentId = typeof s.payment_intent === "string" ? s.payment_intent : s.payment_intent?.id;
+  if (!paymentId || !s.amount_total) return true;
+
+  const note = fields.map(f => f.text?.value ?? f.numeric?.value ?? "").join(" ").trim();
+  const status = await applyCharge(
+    { id: paymentId, source: "Link de pago", amount: s.amount_total / 100, note, paidAt: event.created * 1000 },
+    parseTicketFolio(note),
+  );
+  console.info(`[PaymentLink] ${paymentId} — ${status}`);
   return true;
 }
 
@@ -179,7 +212,7 @@ export async function listUnassignedPayments(): Promise<TerminalPayment[]> {
     .map(d => {
       const p = d.data();
       return {
-        id: d.id, amount: p.amount, note: p.note, status: p.status,
+        id: d.id, source: p.source ?? "Tap to Pay", amount: p.amount, note: p.note, status: p.status,
         reason: p.reason, ticketId: p.ticketId, paidAt: p.paidAt,
       } as TerminalPayment;
     })

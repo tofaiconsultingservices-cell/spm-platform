@@ -430,6 +430,8 @@ Recibe webhooks de Stripe firmados con `STRIPE_WEBHOOK_SECRET`. Al recibir `chec
 
 **Tap to Pay:** el destino de eventos en Stripe debe incluir `payment_intent.succeeded`. El operador escribe el folio (`SPM-0015`) en la nota del cobro de la app Stripe Terminal y el pago se registra en ese ticket. Si el folio falta o no cuadra, el cobro aparece en CRM → Pagos como "sin asignar" (colección `terminal_payments`, solo Admin SDK; se resuelve con `/api/payments/terminal`).
 
+**Link de pago general (QR):** los links de Stripe con un campo personalizado siguen el mismo proceso, con el folio que escribe el cliente. Un link sin campo personalizado no se registra en el CRM.
+
 ---
 
 ### POST /api/voice/outbound
